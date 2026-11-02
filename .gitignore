@@ -1,0 +1,39 @@
+# Secrets & local machine config - never commit
+.secrets.json
+**/.secrets.json
+config.json
+**/config.json
+.token_cache.json
+.verify_code
+.env
+.env.*
+*.pem
+
+# Test runs and generated output (models, gcode, previews, slices)
+_test_out/
+output/
+**/output/
+3d-assets/
+keychains/
+*.stl
+*.3mf
+*.gcode
+*.gcode.3mf
+*.obj
+*.glb
+*.blend
+*.blend1
+*.task.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini

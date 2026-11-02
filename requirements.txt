@@ -1,0 +1,27 @@
+# Sparta 3D Print - one install for all three skills
+#   python -m pip install -r requirements.txt
+
+# geometry core (all three skills)
+numpy>=1.24
+trimesh>=4.10,<5.0
+scipy>=1.10
+networkx>=3.0
+lxml>=4.9            # trimesh 3MF export
+manifold3d>=3.0      # booleans / union of colour parts
+Pillow>=9.0
+
+# logo-to-keychain
+opencv-python>=4.8
+shapely>=2.0
+mapbox_earcut>=1.0
+
+# meshy-3d-print: meshy.py is standard library only; cleanup.py uses the geometry core above
+
+# bambu-studio-ai (analysis, colorize, search, printer control)
+requests>=2.31,<3.0
+pygltflib
+ddgs>=7.0
+cryptography>=42.0
+paho-mqtt>=2.0
+bambulabs-api>=2.6,<3.0
+bambu-lab-cloud-api>=1.0,<2.0
