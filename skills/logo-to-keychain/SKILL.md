@@ -1,6 +1,6 @@
 ---
 name: logo-to-keychain
-description: Turn a logo, wordmark, or flat cartoon into a print-ready MULTI-COLOUR keychain — a watertight STL plus a Bambu Studio .3mf with each colour pre-assigned to a filament. Use when the user wants a keychain, charm, tag, badge, fridge magnet, or pendant from a logo/brand mark, or a mascot charm from a photo/cartoon. Uses direct geometric extrusion (NOT Meshy) so flat designs print clean and watertight.
+description: Turn a logo, wordmark, flat drawing, cartoon or a name into a print-ready MULTI-COLOUR keychain, tag, charm, badge, pendant or fridge magnet - a watertight STL plus a Bambu Studio .3mf with every colour already on its own AMS filament slot, and a preview render. Local and free, no API keys. Use when the user wants a keychain, name tag, charm or magnet from a logo, brand mark, text or flat cartoon, or a multi-colour flat print from an image. Uses direct extrusion (not Meshy) so flat designs print clean; for sculptural figures use meshy-3d-print.
 ---
 
 # Logo → Keychain
@@ -21,7 +21,7 @@ The split is deliberate. **2D stays in Python** (OpenCV traces the logo's colour
 ```
 pip install numpy pillow opencv-python shapely trimesh manifold3d mapbox_earcut
 ```
-Blender (4.2+) is only needed for `brandmark` mode. It is found via the `BLENDER` env var, else the newest `~\Tools\blender*\blender.exe`, `C:\Program Files\Blender Foundation\Blender*\blender.exe`, `%LOCALAPPDATA%\Programs\Blender*`, Steam, `/Applications/Blender.app`, or `blender` on PATH. If it lives somewhere else: `$env:BLENDER = "D:\path\to\blender.exe"` (PowerShell) or `export BLENDER=/path/to/blender` (bash).
+Blender (4.2+) is only needed for `brandmark` mode. It is found via the `BLENDER` env var, else the newest `~\Tools\blender*\blender.exe`, `C:\Program Files\Blender Foundation\Blender*\blender.exe`, `%LOCALAPPDATA%\Programs\Blender*`, Steam, `/Applications/Blender.app`, or `blender` on PATH. If it lives somewhere else: `$env:BLENDER = "C:\path\to\blender.exe"` (PowerShell) or `export BLENDER=/path/to/blender` (bash).
 
 Windows: run the scripts as `python -X utf8 scripts\brandmark.py ...` (PowerShell or Git Bash) and quote any path with spaces. Mac/Linux: `python3`. A build takes 1-2 minutes, most of it the Cycles preview render; `--no-render` skips it.
 
@@ -30,9 +30,9 @@ Windows: run the scripts as `python -X utf8 scripts\brandmark.py ...` (PowerShel
 ### 1) brandmark mode — a flat vector logo → layered tag *(preferred for real logos)*
 ```bash
 python scripts/brandmark.py \
-  --image ono_logo.png --style tag --width 70 --margin 5 \
+  --image brand_logo.png --style tag --width 70 --margin 5 \
   --colors "#A6D823,#706D6E,#FFFFFF" --plate-color "#FFFFFF" \
-  --crop 0,0,1,0.815 --relief 1.6 --name ono_tag70 --out ./keychains
+  --crop 0,0,1,0.815 --relief 1.6 --name brand_tag70 --out ./keychains
 
 # quickest: a 2-colour mark on a 45 mm disc, colours auto-detected
 python -X utf8 scripts/brandmark.py --image lambda.png --style circle --colors 2 --width 45 --name lambda --out ./keychains
@@ -48,7 +48,7 @@ python -X utf8 scripts/brandmark.py --image lambda.png --style circle --colors 2
 ### 2) logo mode — a logo/wordmark on a shaped tag (trimesh)
 ```bash
 python scripts/keychain.py --mode logo --image LOGO.png --style baseball \
-  --tagline "BESTGUY.AI" --base-color "#141414" --logo-color "#F2F1ED" \
+  --tagline "MYBRAND.COM" --base-color "#141414" --logo-color "#F2F1ED" \
   --accent-color "#D43122" --width 70 --name mybrand --out ./keychains
 ```
 9 styles: `baseball`, `circle`, `tag`, `dogtag`, `hexagon`, `shield`, `diecut`, `triangle`, `squircle`. Treats the logo as a single silhouette — one colour, plus a ring/tagline accent.
@@ -59,6 +59,16 @@ python scripts/keychain.py --mode mascot --image cartoon.png \
   --palette "#141414,#5F632F,#EBD6AA,#D43122" --width 70 --name mascot --out ./keychains
 ```
 k-means clusters the flat colours and snaps them to `--palette` (first = darkest/base). For *cartoons*, not logos — its median blur and despeckle will melt small text.
+
+## A name or text only
+
+Render the text to a PNG first, then run `brandmark` on it (`--style diecut` for letters that are the shape, `tag` for a plate). Use a bold font: strokes under 0.8 mm at the final width do not print.
+
+```bash
+python -X utf8 -c "from PIL import Image,ImageDraw,ImageFont;f=ImageFont.truetype('arialbd.ttf',300);im=Image.new('RGBA',(1600,450));ImageDraw.Draw(im).text((30,40),'MAYA',font=f,fill='#141414');im.save('name.png')"
+python -X utf8 scripts/brandmark.py --image name.png --style tag --colors "#141414" --plate-color "#FFFFFF" --width 60 --name maya --out ./keychains
+```
+(On Mac use a font path such as `/System/Library/Fonts/Supplemental/Arial Bold.ttf`.)
 
 ## Recommended flow
 
@@ -76,7 +86,7 @@ k-means clusters the flat colours and snaps them to `--palette` (first = darkest
 
 ## Tips learned
 
-- **The strapline is usually the thing that decides the size.** Ono's "Ono Academic College" line is an 8 px stroke on a 1024 px logo — 0.55 mm at a 70 mm tag, with 16 % of its counters under 0.4 mm. It needs a ~100 mm plate to print, so at keychain scale you **crop it off**; the Hebrew band above it is 16 px and prints fine down to ~60 mm. Measure the source's stroke width in pixels, multiply by `width_mm / image_px`, and compare against 0.8 mm before promising a size.
+- **The strapline is usually the thing that decides the size.** A typical small strapline is an 8 px stroke on a 1024 px logo — 0.55 mm at a 70 mm tag, with many counters under 0.4 mm. It needs a ~100 mm plate to print, so at keychain scale you **crop it off**; a 16 px band of text above it prints fine down to ~60 mm. Measure the source's stroke width in pixels, multiply by `width_mm / image_px`, and compare against 0.8 mm before promising a size.
 - **Never segment a logo with the cartoon path.** k-means + median blur + despeckle destroys text. `brandmark` classifies pixels to the nearest brand colour with no smoothing at all.
 - **Dilate each colour mask by 1 px and resolve overlaps finest-region-first.** Raw contour tracing of adjacent masks leaves a 1 px seam between colours — a hairline gap in the print. Growing then subtracting in priority order gives neighbouring colours an exactly shared edge.
 - **Chamfer the top rim only.** A bevel applied to the whole slab opens a V-groove where a raised colour meets the plate. `blender_build.py` selects edges whose two faces are one up-facing and one side-facing, and bevels just those. The plate gets a *separate, smaller* bottom chamfer (0.25 mm against the top's 0.6 mm) — enough to suppress elephant foot without eating the first-layer contact patch of a small part.
@@ -94,4 +104,4 @@ k-means clusters the flat colours and snaps them to `--palette` (first = darkest
 - **Namespace per-part output.** Several variants built into one `--out` will otherwise overwrite each other's `parts/plate.stl`, and a later inspection silently reads a mix of two designs.
 - White text inside a coloured band is **flush, not recessed** — the band carries the glyphs as holes and the glyphs are their own part at the same height, sharing the plate's white slot.
 
-See `examples/` for a 10-style showcase, a 2-colour logo charm, and a mascot charm.
+See `examples/` for an input logo and the brandmark result.

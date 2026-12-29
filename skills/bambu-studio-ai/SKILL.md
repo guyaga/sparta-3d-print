@@ -80,36 +80,6 @@ secrets:
     required_when: "3D generation enabled"
     storage: ".secrets.json"
     description: "API key from chosen 3D generation provider (optional)"
-security:
-  no_credentials_shipped: true
-  secrets_storage: ".secrets.json (chmod 600, git-ignored)"
-  config_storage: "config.json (non-sensitive printer settings, git-ignored)"
-  token_cache: ".token_cache.json (cloud auth token, 90d TTL, git-ignored). User can delete to force re-auth."
-  verify_code_file: ".verify_code (one-time cloud login code, git-ignored)"
-  files_gitignored: [".secrets.json", "config.json", ".token_cache.json", ".verify_code"]
-  persistence: "Reads config.json at startup, .secrets.json on demand (lazy, not at import). Writes .token_cache.json, .verify_code locally. No remote data exfiltration."
-  shipped_credentials: "NONE — no credentials, certificates, or keys are shipped or auto-downloaded."
-  x509_setup: "User provides authentication certificate during setup if they enable Developer Mode auto-print. Stored locally in references/*.pem (git-ignored, key chmod 600). Not shipped, not downloaded by code."
-  x509_scope: "Signs MQTT commands for LAN auto-print only. Requires user's own access code + same network."
-  notifications: "Notifications use ONLY local macOS osascript (display notification) and a local JSONL log file. No external notification services (Discord/Telegram/Slack/etc.) are implemented in code — those are handled by the agent's own messaging tools if available. The skill itself makes NO outbound calls for notifications."
-  network_access:
-    - "Bambu Lab Cloud API (bambulab.com) — printer control, cloud mode only, requires user credentials"
-    - "Bambu Lab MQTT (LAN, local network only) — printer control, local mode only"
-    - "Meshy API (api.meshy.ai) — 3D generation, optional, requires user-provided API key"
-    - "Tripo3D API (api.tripo3d.ai) — 3D generation, optional, requires user-provided API key"
-    - "Hyper3D Rodin API (hyperhuman.deemos.com) — 3D generation, optional, requires user-provided API key"
-    - "Printpal API — 3D generation, optional, requires user-provided API key"
-    - "3D AI Studio API — 3D generation, optional, requires user-provided API key"
-    - "DuckDuckGo (via ddgs library) — model search, no API key needed"
-  consent: "All network calls, file writes, printer operations, and monitoring require explicit user consent. No credentials are auto-fetched or auto-stored without user confirmation."
-keywords:
-  - 3d printing
-  - bambu lab
-  - ams
-  - text to 3d
-  - slicing
-  - print monitoring
-  - multi-color
 ---
 
 # 🖨️ Bambu Studio AI
@@ -153,12 +123,12 @@ Pre-check: If `config.json` does not exist → run First-Time Setup before any o
 2. **Get model** → Search or generate per user choice
 3. **Analyze** → `analyze.py --orient --repair` on every model
 4. **Preview to chat** → `preview.py --views turntable` → **send image/GIF to user**
-5. **Open Bambu Studio** → `open -a "BambuStudio" model.3mf` (or model.stl/obj)
+5. **Open Bambu Studio** → Mac: `open -a "BambuStudio" model.3mf`; Windows: `Start-Process "$env:ProgramFiles\Bambu Studio\bambu-studio.exe" -ArgumentList '"<full path>.3mf"'` (or .stl/.obj)
 6. **User slices in Bambu Studio** → Tell user to slice, inspect, and confirm
 7. **Wait for confirmation** → Do not proceed until user says ready
 8. **Print** → Only after confirmation
 
-> **Note:** `slice.py` (CLI slicing via OrcaSlicer) is **optional** — only use if user explicitly requests CLI slicing. The default is for users to slice in Bambu Studio themselves, where they can adjust supports, infill, and other settings visually.
+> **Note:** `slice.py` (CLI slicing) is **optional**: use it when the user wants print time and grams without opening anything, or asks for CLI slicing. It uses OrcaSlicer if installed, else Bambu Studio's own command line (same flags; tested on Windows with Bambu Studio 2.x, Dec 2026). Always pass `--no-detect --printer <model>` unless the printer is configured. The default is still that the user slices in Bambu Studio, where they can adjust supports and infill visually.
 
 ### Pipeline Checklist (verify before claiming done)
 ```
@@ -189,13 +159,13 @@ Pre-check: If `config.json` does not exist → run First-Time Setup before any o
 | Camera snapshot | `python3 scripts/bambu.py snapshot` |
 | Send G-code | `python3 scripts/bambu.py gcode "G28"` |
 | Notification | `python3 scripts/bambu.py notify --message "done"` |
-| Generate 3D (text) | `python3 scripts/generate.py text "desc" --wait --height 80` (`--raw` skips auto-enhancement; `--height` sets target mm, default auto 80mm) |
+| Generate 3D (prefer the meshy-3d-print skill) | `python3 scripts/generate.py text "desc" --wait --height 80` (`--raw` skips auto-enhancement; `--height` sets target mm, default auto 80mm) |
 | Generate 3D (image) | `python3 scripts/generate.py image photo.jpg --wait --height 80` (auto: validate, bg-remove, prompt enhance; `--no-bg-remove` / `--raw` to skip) |
 | Download model | `python3 scripts/generate.py download <task_id> --height 80` |
 | Analyze model | `python3 scripts/analyze.py model.stl --height 80 --orient --repair --material PLA` (always exports `_scaled` file when `--height` is used) |
 | Keep main only (remove fragments) | `python3 scripts/analyze.py model.stl --repair --keep-main` |
 | Multi-color | `python3 scripts/colorize model.glb --height 80 --max_colors 8 -o out.obj` (tunable: `--min-pct`, `--no-merge`, `--island-size`, `--smooth`, `--bambu-map`) |
-| Slice (optional CLI) | `python3 scripts/slice.py model.stl --orient --arrange --quality fine` |
+| Slice (optional CLI, time + grams) | `python3 scripts/slice.py model.stl --no-detect --printer A1 --orient --arrange --quality fine` |
 | Slice (specific setup, optional) | `python3 scripts/slice.py model.stl --printer A1 --filament "Bambu PETG Basic"` |
 | List slicer profiles | `python3 scripts/slice.py --list-profiles` |
 | Preview (quick) | `python3 scripts/preview.py model.stl` (`--height 80` to verify dimensions) |
@@ -309,60 +279,11 @@ When the description clearly matches functional/precision signals, skip the sour
 
 If no good results → offer AI generate.
 
-### Workflow B — AI Generate (single-color)
+### Workflow B/C — AI Generate (single- or multi-color)
 
-**Checkpoint before generate:** Did you ask for dimensions? If not, ask now.
+Use the **`meshy-3d-print`** skill (Meshy API v2, prices shown first, free printability check, repair, and a `.3mf` already split into filament colours by Meshy's Multi-Color Print). It hands back a `_ready.stl/.3mf` or a colour `.3mf`; continue here at Model Processing.
 
-1. First-time disclaimer (once): "AI models depend on provider + prompt. NOT production-ready — always review in Bambu Studio."
-2. Confirm dimensions — **MUST have before** `generate.py text`
-3. `generate.py text "prompt" --wait --height <mm>` → auto-enhances, auto-scales to exact target
-4. `preview.py model.stl --views turntable --height <mm> -o preview.gif` → **send GIF to chat** (verifies dimensions)
-5. → Model Processing
-
-### Workflow C — AI Generate (multi-color)
-
-**Checkpoint before generate:** Did you ask for dimensions? If not, ask now.
-Do NOT ask user to specify colors upfront — AI textures determine the colors. Colorize will auto-detect them.
-
-1. Same disclaimer as B
-2. Confirm **dimensions only** — "What size do you want?" is the only required question
-   - Colors are auto-detected from AI texture, NOT user-specified
-   - If user volunteers color preferences (e.g., "only 3 colors"), note for colorize params
-3. `generate.py text "prompt" --wait --height <mm>` → textured GLB (scaled to target height)
-4. `python3 scripts/colorize model.glb --height <mm> --max_colors 8 --bambu-map` → vertex-color OBJ + _color_map.txt
-5. `preview.py model.obj --views turntable --height <mm> -o preview.gif`
-6. **Send ONE consolidated report** (MUST include all of the following in a single message):
-
-   **Multi-color report template:**
-   > ## 🎨 [Model Name] Multi-Color Preview
-   >
-   > 📷 [attach _preview.png AND turntable.gif]
-   >
-   > | # | Color | Hex | % | Suggested Filament | ΔE |
-   > |---|-------|-----|---|--------------------|----|
-   > | 1 | yellow | #FFD700 | 58% | PLA Basic Yellow | 3.2 |
-   > | 2 | brown | #8B4513 | 22% | PLA Basic Brown | 5.1 |
-   > | ... | | | | | |
-   >
-   > **N colors detected, AMS compatible.** Ready to proceed?
-   > - Want fewer colors → I'll re-run with `--max_colors N`
-   > - Want to adjust → tell me what to change
-   > - Looks good → I'll open in Bambu Studio
-
-7. **WAIT for user response.** If user requests changes → re-run colorize → show updated report
-8. When user approves → Model Processing
-
-⚠️ BS import may fail to detect vertex colors — see Step 4 for import procedure.
-
-**Colorize tuning (only if user requests adjustments):**
-| Parameter | Default | Effect |
-|-----------|---------|--------|
-| `--max_colors N` | 8 | Maximum colors (hard limit ≤8 for AMS) |
-| `--min-pct X` | 0.1 | Min family % threshold (0=keep all, 5=aggressive filter) |
-| `--no-merge` | off | Disable family group exclusion (all 12 families independent) |
-| `--island-size N` | 1000 | Remove isolated patches < N pixels (0=disabled) |
-| `--smooth N` | 5 | Majority vote boundary passes (0=raw, higher=smoother) |
-| `--bambu-map` | on | Output _color_map.txt with suggested Bambu filaments (CIELAB match) |
+`generate.py` is kept for other providers (Tripo, Printpal, 3D AI Studio, Rodin) and as a plain Meshy fallback (v2, untextured, STL + 3MF): `generate.py text "prompt" --wait --height <mm>`. For a textured model from another provider, `python3 scripts/colorize model.glb --height <mm> --max_colors 8 --bambu-map` makes a vertex-colour OBJ + `_color_map.txt`; tuning flags and the report template are in `references/setup-and-troubleshooting.md`.
 
 ### Workflow D — User-Provided File
 
@@ -371,27 +292,7 @@ Do NOT ask user to specify colors upfront — AI textures determine the colors. 
 
 ### Workflow E — Image to 3D
 
-**Trigger:** User provides a photo, image file, or image URL to generate a 3D model from.
-
-**Checkpoint:** Did you ask for dimensions? If not, ask now. Do NOT ask for colors — they come from the image.
-
-1. Same disclaimer as B
-2. Confirm **dimensions only**
-3. Save image to workspace (if from chat) or note the file path/URL
-4. `python3 scripts/generate.py image photo.jpg --wait` (auto: validate, remove background, enhance prompt)
-   - To skip background removal: add `--no-bg-remove`
-   - To skip prompt enhancement: add `--raw`
-5. **Auto-detect single vs multi-color:**
-   - If downloaded GLB has texture → run colorize (same as Workflow C steps 4-6, send consolidated multi-color report)
-   - If no texture → single-color path (same as Workflow B steps 4-5)
-6. Preview + report to user → WAIT for approval
-7. When user approves → Model Processing
-
-**Tips for best results:**
-- Clean product photos on plain/white background work best
-- Single object, centered, well-lit
-- Multiple angles of the same object are NOT supported (single image only)
-- If background removal hurts the result, re-run with `--no-bg-remove`
+Photo(s) of an object → use **`meshy-3d-print`** (`meshy.py make --image photo.jpg --height-mm <mm>`; 2-4 photos of the same object work too). Ask for the size, not the colours: colours come from the photo.
 
 ### Workflow F — Parametric (functional parts)
 
@@ -574,81 +475,9 @@ User can adjust frequency. Track reported milestones to avoid duplicates.
 
 ---
 
-## First-Time Setup
+## First-Time Setup, dependencies, troubleshooting
 
-Triggered when `config.json` doesn't exist. Conversational:
-
-1. **Printer model** — A1 Mini, A1, P1S, P2S, X1C, X1E, H2C, H2S, H2D, X2D
-2. **Connection** — LAN (recommended: IP + serial + access code) or Cloud (email + password, limited)
-3. **Print mode** — MUST explain clearly to user:
-   - **Option A: Recommended (safe)** — Agent generates model → opens in Bambu Studio → user slices, reviews, and prints manually. No special printer settings needed.
-   - **Option B: Full auto-print** — Agent controls printer directly (start/stop/monitor via MQTT). Requires:
-     - ⚠️ **Developer Mode ON** (printer touchscreen → Settings → LAN Only Mode → ON → Developer Mode → ON)
-     - ⚠️ Bambu Studio and Bambu Handy will **completely disconnect** (no cloud, no remote monitoring)
-     - ⚠️ Only LAN access (same network only)
-     - Agent still ALWAYS shows preview before printing (never auto-prints without user confirmation)
-   - Save choice as `print_mode: "manual"` or `print_mode: "auto"` in config.json
-4. **3D generation** (optional) — Meshy, Tripo, Printpal, 3D AI Studio + API key
-5. **Notifications** — macOS system notifications (automatic). Agent handles chat notifications via its own messaging tools.
-6. **Save** — `config.json` + `.secrets.json` (chmod 600, git-ignored)
-7. **Verify** (ask permission) — test connection, camera, AMS
-8. **Summary**
-
----
-
-## Environment & Dependencies
-
-**Required:** `python3`, `pip3` (macOS recommended; core scripts work cross-platform)
-```bash
-pip3 install bambulabs-api bambu-lab-cloud-api requests trimesh numpy Pillow ddgs pygltflib cryptography paho-mqtt scipy
-```
-**Optional (macOS):** `ffmpeg` (camera), Bambu Studio (model preview + slicing), Blender 4.0+ (multi-color + HQ preview), OrcaSlicer (CLI slicing)
-
-**Env vars** (override config.json): `BAMBU_MODE`, `BAMBU_MODEL`, `BAMBU_EMAIL`, `BAMBU_IP`, `BAMBU_SERIAL`, `BAMBU_3D_PROVIDER`
-
-**Secrets** (`.secrets.json`, chmod 600): `password`, `access_code`, `3d_api_key`. All user-provided, never shipped.
-
----
-
-## Common Agent Mistakes (self-check)
-
-| Mistake | Correct behavior |
-|---------|------------------|
-| Skipping "search vs generate" question | MUST ask user first. Default: search. |
-| Generating without dimensions | MUST ask "How big? e.g., 80mm tall" |
-| Running generate.py then immediately opening BS | MUST run analyze.py and preview.py in between |
-| Saying "I've prepared the model" without sending image | MUST attach preview GIF/image to the message |
-| Opening Bambu Studio without user seeing preview | User must see preview in chat BEFORE you open BS |
-| Proceeding to print without "looks good" | MUST wait for explicit user confirmation |
-| Skipping analyze "because it's from search" | ALL models need analyze — search results can have issues too |
-| Re-generating when model has 68 fragments | First check preview — AI meshes often report many "bodies" but look fine. Only use `--keep-main` if model is visually fragmented |
-
----
-
-## Common Issues
-
-| Problem | Fix |
-|---|---|
-| SSL handshake error (LAN) | Normal (self-signed certs). Handled automatically. |
-| API method not found | `pip3 install --upgrade bambulabs-api` (v2.6.6+) |
-| Can't connect (LAN) | LAN Mode ON + correct IP + same network |
-| Cloud verification code | Wait for email, enter once. Token cached 90 days. |
-| Camera timeout | Wake printer (tap screen), check IP. |
-| AI model has holes/floating parts | Expected. Always run `analyze.py --repair`. |
-| Tripo/ Meshy reports 68+ "bodies" | Usually harmless (non-manifold topology, not actual fragments). Check preview first — only use `--keep-main` if model is visually broken |
-| BS imports multi-color OBJ as single color | Close BS → reopen → **File > New Project > Import OBJ** (not "Import to plate"). If still single-color after retry, this is a BS-side compatibility issue — do NOT re-run colorize |
-
----
-
-## Known Limitations
-
-| Feature | Status |
-|---|---|
-| Single-color pipeline | ✅ Stable |
-| Multi-color (colorize) | ⚠️ Colorize pipeline stable; BS vertex-color OBJ import occasionally fails to detect colors — use File → New Project → Import, NOT "Import to plate" |
-| CLI slicing | ✅ OrcaSlicer backend (BS CLI SEGFAULT in v2.5.0) |
-| End-to-end auto-print | ✅ Works with Developer Mode ON (X.509 signed MQTT + FTP upload) |
-| Parametric modeling | ✅ manifold3d — geometric/functional parts only, no organic forms. Single-color STL output. |
+Read `references/setup-and-troubleshooting.md` when `config.json` is missing (printer model, LAN or cloud, print mode, secrets), when a dependency is missing (`scripts/doctor.py` lists them), or when something fails (LAN connection, camera, multi-colour import). Keep `print_mode: "manual"` unless the user asks for auto-print and understands Developer Mode.
 
 ---
 
@@ -661,6 +490,7 @@ pip3 install bambulabs-api bambu-lab-cloud-api requests trimesh numpy Pillow ddg
 - `references/bambu-cloud-api.md` — Cloud API
 - `references/3d-generation-apis.md` — Provider API endpoints
 - `references/3d-prompt-guide.md` — Prompt engineering for 3D
+- `references/setup-and-troubleshooting.md` — First-time setup, dependencies, colorize tuning, common issues, limits
 
 ## License
 

@@ -1,126 +1,92 @@
-<div dir="rtl">
-
-# Sparta 3D Print · קיר כלים להדפסת תלת-ממד
+# Sparta 3D Print
 
 **Sparta by Guyaga · [guyaga.club](https://guyaga.club)**
 
-שלושה סקילים ל-Claude Code, התקנה אחת. אומרים לקלוד מה רוצים להדפיס, והוא מביא קובץ שמוכן למדפסת.
+Three Claude Code skills, one install. Say what you want to print, and Claude brings back a file that is ready for the slicer:
 
-## מה יש בפנים
+- **A photo, 2-4 photos, or a sentence** → a 3D model made with Meshy → a free printability check → an STL/3MF in one colour, or a 3MF already split into filament colours.
+- **A logo, a flat drawing or a name** → a multi-colour keychain, tag or magnet → a 3MF with every colour on its own AMS slot.
+- **Any model** → printability analysis, CLI slicing for time and grams, and (optional) sending to a Bambu Lab printer.
 
-| כלי | מה הוא עושה | מה הוא צריך |
+```
+photo / sentence ─► meshy-3d-print ─► check (free) ─► [repair] ─► one colour or multi-colour 3MF ─┐
+logo / name      ─► logo-to-keychain ─────────────────────────────► multi-colour 3MF ──────────────┼─► Bambu Studio
+any STL/3MF      ─► bambu-studio-ai (analyze, slice, send) ─────────────────────────────────────────┘
+```
+
+## What you need
+
+| | Needed for | Cost |
 |---|---|---|
-| **logo-to-keychain** | לוגו או ציור שטוח הופך למחזיק מפתחות צבעוני. יוצא STL אטום וקובץ 3MF שבו כל צבע כבר משויך לגליל ב-AMS. | Blender 4.2 ומעלה (בשביל מצב brandmark). בלי מפתחות. |
-| **meshy-3d-print** | משפט או תמונה הופכים למודל תלת-ממד ב-Meshy, ואז ניקוי אוטומטי: נשאר רק הגוף הראשי, חורים נסגרים, בסיס שטוח, גובה במילימטרים (ברירת מחדל 70). | `MESHY_API_KEY`. כל ריצה אמיתית עולה קרדיטים, אז תמיד מתחילים ב-`--dry-run`. |
-| **bambu-studio-ai** | בדיקת הדפסה (תמיכות, קירות, אטימות, האם נכנס למדפסת), צביעה ל-AMS, תצוגה מקדימה, שליחה למדפסת ומעקב. | בשביל שליחה ברשת המקומית: IP, מספר סידורי וקוד גישה של המדפסת. |
+| **Meshy account, Pro plan or above** | making models from photos or text (`meshy-3d-print`) | Pro plan from meshy.ai/pricing; a print model is 20 credits, a colour print 40 (table below) |
+| **Meshy CLI** (recommended) or a `MESHY_API_KEY` | signing in to Meshy | free |
+| **Python 3.10+** | all three skills | free |
+| **Blender 4.2+** | keychains in `brandmark` mode (the best one) | free, blender.org |
+| **Bambu Studio** | opening and slicing the files | free, bambulab.com |
+| Bambu Lab printer IP, serial and access code | only to send prints over your network | - |
 
-הם עובדים יחד:
+No Meshy plan? Keychains, analysis and slicing still work. On Meshy's Free plan you can connect Meshy's own MCP server instead (`claude mcp add --transport http meshy https://mcp.meshy.ai/mcp`).
 
-</div>
-
-```
-"תעשה לי מחזיק מפתחות מהלוגו הזה"   ->  logo-to-keychain  ->  bambu-studio-ai  ->  מדפסת
-"תדפיס לי ינשוף קטן"                 ->  meshy-3d-print    ->  bambu-studio-ai  ->  מדפסת
-```
-
-<div dir="rtl">
-
-## התקנה: פרומפט אחד
-
-מדביקים את זה ב-Claude Code, והוא כבר עושה את השאר: מוריד, מתקין, בודק אילו מפתחות חסרים ומריץ בדיקה שלא עולה כסף.
-
-</div>
+## Install: paste this into Claude Code
 
 ```text
-Install the Sparta 3D Print skill pack for me (three Claude Code skills: logo-to-keychain, meshy-3d-print, bambu-studio-ai). Clone https://github.com/guyaga/sparta-3d-print into a fresh temporary folder (on Windows use $env:TEMP and quote every path, since paths may contain spaces), then copy each folder under skills/ into my Claude skills folder (~/.claude/skills, on Windows %USERPROFILE%\.claude\skills); if a skill with the same name is already there, first rename the old one to <name>.bak-<today's date>, and never overwrite or copy any config.json, .secrets.json or output folder. Install the Python dependencies with `python -m pip install -r requirements.txt` from the clone, and on Windows run every script as `python -X utf8 ...` (never with -I). Then check, without ever printing a key or code value, only whether it is set: the MESHY_API_KEY environment variable (needed by meshy-3d-print), GEMINI_API_KEY (optional, only for generating a reference picture first), whether Blender 4.2+ can be found (BLENDER env var or a standard install; needed by logo-to-keychain's brandmark mode), whether Bambu Studio is installed, and whether ~/.claude/skills/bambu-studio-ai/config.json exists with my printer model, IP and serial plus an access code in .secrets.json (needed only to send prints over LAN). Report a short table with the three tools, ready or not, and the exact one-line fix for anything missing (for a missing Meshy key on Windows: [Environment]::SetEnvironmentVariable("MESHY_API_KEY","msy_YOUR_KEY_HERE","User") and restart the terminal). Finish with a check that costs nothing: run `python -X utf8 ~/.claude/skills/meshy-3d-print/scripts/meshy.py text "a small owl figurine on a round base" --dry-run` and `python -X utf8 ~/.claude/skills/bambu-studio-ai/scripts/doctor.py`, show me the results, make no paid API calls, and delete the temporary clone when done.
+Install the Sparta 3D Print skill pack for me (three Claude Code skills: meshy-3d-print, logo-to-keychain, bambu-studio-ai). Clone https://github.com/guyaga/sparta-3d-print into a fresh temporary folder (on Windows use $env:TEMP and quote every path, since paths may contain spaces), then copy each folder under skills/ into my Claude skills folder (~/.claude/skills, on Windows %USERPROFILE%\.claude\skills); if a skill with the same name is already there, first rename the old one to <name>.bak-<today's date>, then copy back from the .bak folder any config.json, .secrets.json or .env it had (never print their contents). Install the Python packages with `python -m pip install -r requirements.txt` from the clone (on Mac/Linux `python3`), and on Windows run every script as `python -X utf8 ...` (never with -I). Meshy makes the models and needs a Meshy Pro plan or above: if `meshy --version` fails and the MESHY_API_KEY environment variable is not set, offer to install the official Meshy CLI with `npm install -g meshy-cli@1` and then run `meshy auth login`, which prints a link and a code for me to approve in my browser (keep it running until it finishes); if I prefer an API key instead, tell me to create one at meshy.ai/developers/keys and set it myself with [Environment]::SetEnvironmentVariable("MESHY_API_KEY","msy_YOUR_KEY","User") on Windows or an export line in ~/.zshrc on Mac, then restart the terminal. Never ask me to paste a key into the chat and never print one. Then run the free setup check `python -X utf8 ~/.claude/skills/meshy-3d-print/scripts/meshy.py setup` and show me its result as a short table (ready or not, and the one next step for anything missing). Finish with two checks that cost nothing: `python -X utf8 ~/.claude/skills/meshy-3d-print/scripts/meshy.py make --prompt "a small owl figurine on a round base" --name owl --height-mm 70 --dry-run` and `python -X utf8 ~/.claude/skills/bambu-studio-ai/scripts/doctor.py`. Make no paid calls, send nothing to a printer, and delete the temporary clone when done.
 ```
 
-<div dir="rtl">
+(The same text is in [`INSTALL_PROMPT.txt`](INSTALL_PROMPT.txt).)
 
-(אותו טקסט נמצא גם בקובץ `INSTALL_PROMPT.txt`.)
+## First requests to try
 
-## מפתחות
+- "Turn this photo into a 3D print, 80 mm tall, one colour. Show me the price first." (attach a photo)
+- "Make a small owl figurine to print in 4 colours."
+- "Make a keychain from this logo, 45 mm, round." (attach a PNG)
+- "Make a name keychain that says MAYA, die-cut."
+- "Is this STL printable? Does it need supports? How long will it take on an A1?"
 
-- **`MESHY_API_KEY`**: לוקחים ב-meshy.ai, ושומרים כמשתנה סביבה. לא מדביקים בצ'אט ולא בתוך קבצים. ב-Windows, ב-PowerShell, פעם אחת:
+## Prices (Meshy credits, December 2026)
 
-</div>
+Claude quotes the total before it spends anything, and every paid step has a `--dry-run`.
 
-```powershell
-[Environment]::SetEnvironmentVariable("MESHY_API_KEY", "msy_YOUR_KEY_HERE", "User")
-```
+| Job | Credits |
+|---|---|
+| Print in one colour (model + free check) | 20, or 31 with a repair |
+| Print in colour (model + texture + colour split) | 40, or 51 with a repair |
+| Cheap draft to judge the shape | 5 |
+| Cut a big model into parts | 10 |
+| Relief plaque from a photo | 20 |
+| Keychains, analysis, slicing | free (local) |
 
-<div dir="rtl">
+## Signing in to Meshy
 
-  ואז סוגרים ופותחים מחדש את הטרמינל ואת Claude Code.
-- **`GEMINI_API_KEY`**: לא חובה. רק אם רוצים שקלוד ייצר קודם תמונת רפרנס עם סקיל תמונות. אף אחד משלושת הכלים לא קורא אותו.
-- **מדפסת Bambu ברשת המקומית**: IP, מספר סידורי וקוד גישה (מהמסך של המדפסת). נכנסים ל-`config.json` ול-`.secrets.json` בתיקיית הסקיל. שני הקבצים לא עולים לגיט.
+1. **Meshy CLI (recommended):** `npm install -g meshy-cli@1`, then `meshy auth login` (browser). The skill sends its requests through the CLI.
+2. **API key (fallback):** create one at meshy.ai/developers/keys and keep it in the `MESHY_API_KEY` environment variable (or a `.env` file in the skill folder). Windows: `[Environment]::SetEnvironmentVariable("MESHY_API_KEY","msy_YOUR_KEY","User")`, then restart the terminal. Mac/Linux: `export MESHY_API_KEY=...` in `~/.zshrc`.
 
-## Windows קודם
+`python -X utf8 ~/.claude/skills/meshy-3d-print/scripts/meshy.py setup` shows what is installed and connected, and what to do next. It costs nothing.
 
-הכל נבדק על Windows 11, ב-PowerShell וב-Git Bash. מריצים סקריפטים כך: `python -X utf8 scripts\name.py`, ושמים מרכאות סביב נתיבים עם רווחים. ב-Mac וב-Linux זה `python3`. דבר אחד צריך להגיד ביושר: השליטה במדפסת ב-bambu-studio-ai עובדת הכי חלק על Mac. ב-Windows הבדיקה, התיקון, הצביעה והשליחה ברשת עובדים, אבל את Bambu Studio פותחים לבד.
+## The three skills
 
-</div>
+| Skill | What it does |
+|---|---|
+| **`meshy-3d-print`** | Meshy API v2: text, one photo or 2-4 photos → model (Meshy 7.5) → free print check → repair → `_ready.stl/.3mf` scaled to mm, or a colour `.3mf` from Meshy's Multi-Color Print. Also split into plate-sized parts and relief plaques. |
+| **`logo-to-keychain`** | Flat logo, drawing or text → watertight STL + Bambu `.3mf` with each colour on an AMS slot. Styles `tag`, `circle`, `squircle`, `diecut` and more. Local, no keys. |
+| **`bambu-studio-ai`** | Printability analysis (supports, walls, watertight, fit), repair, orient, scale, CLI slicing with Bambu Studio or OrcaSlicer, AMS colour mapping, sending to the printer and monitoring. Third-party skill, see credits. |
 
----
+## Windows notes
 
-# Sparta 3D Print · a tool wall for 3D printing
-
-**Sparta by Guyaga · [guyaga.club](https://guyaga.club)**
-
-Three Claude Code skills, one install prompt. Say what you want to print; get a file that is ready for the printer.
-
-## The three tools
-
-| Tool | What it does | What it needs |
-|---|---|---|
-| **`logo-to-keychain`** | Flat logo or drawing → watertight STL + multi-colour Bambu 3MF with every colour pre-assigned to an AMS slot. Styles `tag`, `circle`, `squircle`, `diecut`; flags `--colors`, `--plate-color`, `--relief`, `--width`, `--margin`. | Blender 4.2+ for `brandmark` mode. No keys. |
-| **`meshy-3d-print`** | A sentence or an image → Meshy 3D model → **automatically cleaned**: largest piece only, holes filled, watertight, flat base, metres→mm, scaled to `--height` (70 mm default). Outputs `<name>_ready.stl` + `<name>_ready.3mf`. `cleanup.py` also works alone on any STL/GLB. | `MESHY_API_KEY`. Real runs cost credits; `--dry-run` shows the request and the credit estimate first. |
-| **`bambu-studio-ai`** | Printability analysis (supports, walls, watertight, build-volume fit), repair/orient/scale, AMS colorize, previews, send to the printer, monitor. Third-party skill, see credits. | For LAN printing: printer IP, serial and access code. |
-
-## Install
-
-Paste the prompt above (also in [`INSTALL_PROMPT.txt`](INSTALL_PROMPT.txt)) into Claude Code. It clones the repo to a temp folder, copies `skills/*` into `~/.claude/skills/`, runs `pip install -r requirements.txt`, checks which keys / Blender / Bambu Studio you have, reports which tools are ready, and ends with a dry run that costs nothing.
-
-Manual install, Windows PowerShell:
-
-```powershell
-git clone https://github.com/guyaga/sparta-3d-print "$env:TEMP\sparta-3d-print"
-Copy-Item -Recurse "$env:TEMP\sparta-3d-print\skills\*" "$env:USERPROFILE\.claude\skills\"
-python -m pip install -r "$env:TEMP\sparta-3d-print\requirements.txt"
-```
-
-Mac / Linux:
-
-```bash
-git clone https://github.com/guyaga/sparta-3d-print /tmp/sparta-3d-print
-cp -r /tmp/sparta-3d-print/skills/* ~/.claude/skills/
-python3 -m pip install -r /tmp/sparta-3d-print/requirements.txt
-```
-
-## Keys
-
-- **`MESHY_API_KEY`** (meshy-3d-print): environment variable only, never pasted into a file or the chat. Windows: `[Environment]::SetEnvironmentVariable("MESHY_API_KEY","msy_YOUR_KEY_HERE","User")`, then restart the terminal. Mac/Linux: `export MESHY_API_KEY=...` in `~/.zshrc`.
-- **`GEMINI_API_KEY`** (optional): only if you want Claude to make a reference picture first with an image skill. None of the three tools reads it.
-- **Bambu printer, LAN mode** (bambu-studio-ai): IP, serial and access code in `skills/bambu-studio-ai/config.json` and `.secrets.json` (copy from `config/*.example.json`; enable Developer / LAN mode on the printer). Both files are git-ignored.
-
-## Windows first
-
-Tested on Windows 11 in PowerShell and Git Bash. Run scripts as `python -X utf8 scripts\<name>.py` and quote paths with spaces. Mac/Linux: `python3`. Don't run bambu-studio-ai scripts with `python -I`: they import `common.py` from their own folder. Honest note: bambu-studio-ai's printer control is most polished on macOS (it opens Bambu Studio with `open -a` and notifies via `osascript`). On Windows, analysis, repair, colorize and LAN send work; open the exported `.3mf` in Bambu Studio yourself.
-
-## What changed vs. the originals
-
-- **meshy-3d-print**: was a page of curl snippets. Now `scripts/meshy.py` (image / text / status / download, polling, `--dry-run` with credit estimate, key from env only) and `scripts/cleanup.py` (automatic print prep).
-- **logo-to-keychain**: Blender `brandmark` engine, Blender found in standard places or via `BLENDER`, `--colors N` auto-detects N colours.
-- **bambu-studio-ai**: overhang check no longer counts the bed-contact face, so flat-bottomed models stop being flagged "supports needed" (regression test added); UTF-8 console output and Blender discovery on Windows; implicit-TLS FTP upload fix.
+Tested on Windows 11 in PowerShell and Git Bash. Run scripts as `python -X utf8 scripts\<name>.py` and quote paths with spaces. Mac/Linux: `python3`. Don't run bambu-studio-ai scripts with `python -I`: they import `common.py` from their own folder. Opening Bambu Studio automatically is smoothest on a Mac; on Windows Claude opens the `.3mf` with `Start-Process`.
 
 ## Safety
 
-Printers are hot, moving machines. Keep `print_mode: manual` in the bambu config until you trust a workflow, and don't leave a print running on a bed you haven't checked.
+Printers are hot, moving machines. Keep `print_mode: manual` in the bambu-studio-ai config until you trust a workflow. The skills never start a print without your explicit go.
+
+## What changed (December 2026)
+
+- **meshy-3d-print** moved to Meshy API v2 (v1 stops on 15 March 2027): Meshy 7.5 for prints, 2-4 photo input, a free printability check after every model, repair, multi-colour split, plate split, relief. Signs in with the Meshy CLI or an API key. Prices are shown first, and old commands (`image`, `text`, `status`, `download`) still work.
+- **bambu-studio-ai**: its Meshy generator moved to API v2; CLI slicing now also works with Bambu Studio's own command line when OrcaSlicer is not installed.
+- **logo-to-keychain**: examples replaced, docs cleaned up.
 
 ## Credits
 
-- **`bambu-studio-ai`** by **Yixuan He** ([github.com/heyixuan2/bambu-studio-ai](https://github.com/heyixuan2/bambu-studio-ai)), MIT licence, see `skills/bambu-studio-ai/LICENSE`. Packaged here with the fixes listed above.
-- **`logo-to-keychain`**, **`meshy-3d-print`** by [Guy Aga](https://guyaga.club).
+- **`bambu-studio-ai`** by **Yixuan He** ([github.com/heyixuan2/bambu-studio-ai](https://github.com/heyixuan2/bambu-studio-ai)), MIT licence, see `skills/bambu-studio-ai/LICENSE`. Packaged here with fixes.
+- **`logo-to-keychain`** and **`meshy-3d-print`** by Guy Aga ([guyaga.club](https://guyaga.club)).
 - Bambu Lab, Bambu Studio and AMS are trademarks of Bambu Lab. Meshy is a trademark of its owner. This is an unofficial community toolkit, not affiliated with or endorsed by either.
-
-Made for **Sparta by Guyaga · [guyaga.club](https://guyaga.club)**.

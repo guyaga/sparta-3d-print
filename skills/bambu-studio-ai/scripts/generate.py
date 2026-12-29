@@ -69,8 +69,10 @@ from common import SKILL_DIR as _skill_dir, BUILD_VOLUMES, load_config, MAX_POLL
 _cfg = load_config(include_secrets=True)
 
 PROVIDER = os.environ.get("BAMBU_3D_PROVIDER", _cfg.get("3d_provider", "meshy")).lower()
-API_KEY = os.environ.get("BAMBU_3D_API_KEY", 
+API_KEY = os.environ.get("BAMBU_3D_API_KEY",
     _cfg.get(f"{PROVIDER}_api_key", _cfg.get("3d_api_key", "")))
+if not API_KEY and PROVIDER == "meshy":
+    API_KEY = os.environ.get("MESHY_API_KEY", "")  # same key the meshy-3d-print skill uses
 OUTPUT_DIR = os.path.join(_skill_dir, "output", "models")
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 PRINTER_MODEL = os.environ.get("BAMBU_MODEL", _cfg.get("model", ""))
@@ -291,7 +293,7 @@ class _BaseBackend:
         "pending": "pending", "queued": "queued", "waiting": "queued",
         "processing": "in_progress", "in_progress": "in_progress",
         "generating": "in_progress", "running": "in_progress",
-        "failed": "failed", "error": "failed", "cancelled": "failed",
+        "failed": "failed", "error": "failed", "cancelled": "failed", "canceled": "failed",
     }
 
     def _normalize_status(self, raw_status):
@@ -346,66 +348,61 @@ class _BaseBackend:
         """Download model, inferring extension from URL."""
         from urllib.parse import urlparse
         url_ext = os.path.splitext(urlparse(url).path)[1].lstrip('.').lower()
-        ext = url_ext if url_ext in ("glb", "stl", "obj", "fbx", "gltf") else "glb"
+        ext = url_ext if url_ext in ("glb", "stl", "obj", "fbx", "gltf", "3mf") else "glb"
         return self._download_to(url, f"{task_id}.{ext}")
 
 
 class MeshyBackend(_BaseBackend):
-    """Meshy.ai — docs.meshy.ai"""
-    BASE = "https://api.meshy.ai"
-    
+    """Meshy.ai API v2 (docs.meshy.ai/api/v2, checked 29 Dec 2026).
+    v1 routes and Text to 3D preview/refine stop on 15 March 2027, so only v2 is used.
+    Prints: ai_model meshy-7.5 (= latest), untextured, STL + 3MF. For the full print flow
+    (free printability check, repair, multi-colour split) use the meshy-3d-print skill."""
+    BASE = "https://api.meshy.ai/openapi/v2"
+    AI_MODEL = os.environ.get("MESHY_AI_MODEL", "meshy-7.5")
+
     def headers(self):
         return {"Authorization": f"Bearer {API_KEY}", "Content-Type": "application/json"}
-    
+
+    def _body(self, **kwargs):
+        return {"ai_model": kwargs.get("ai_model") or self.AI_MODEL,
+                "should_texture": False,
+                "target_formats": ["glb", "stl", "3mf"]}
+
     def text_to_3d(self, prompt, **kwargs):
-        # Step 1: Preview
-        r = requests.post(f"{self.BASE}/openapi/v2/text-to-3d",
-            headers=self.headers(),
-            json={"mode": "preview", "prompt": prompt, "art_style": kwargs.get("style", "realistic")}
-        )
+        r = requests.post(f"{self.BASE}/text-to-3d", headers=self.headers(),
+                          json={**self._body(**kwargs), "prompt": prompt[:800]})
         r.raise_for_status()
-        task_id = r.json().get("result")
+        task_id = r.json().get("id")
         print(f"📤 Meshy task created: {task_id}")
         return task_id
-    
+
     def image_to_3d(self, image_path, prompt="", **kwargs):
-        # Upload image first or use URL
-        if image_path.startswith("http"):
-            image_url = image_path
-        else:
-            image_url = self._upload_image(image_path)
-        
-        r = requests.post(f"{self.BASE}/openapi/v1/image-to-3d",
-            headers=self.headers(),
-            json={"image_url": image_url, "enable_pbr": True}
-        )
+        image_url = image_path if image_path.startswith("http") else self._upload_image(image_path)
+        r = requests.post(f"{self.BASE}/image-to-3d", headers=self.headers(),
+                          json={**self._body(**kwargs), "image_url": image_url})
         r.raise_for_status()
-        task_id = r.json().get("result")
+        task_id = r.json().get("id")
         print(f"📤 Meshy image-to-3D task: {task_id}")
         return task_id
-    
+
     def _upload_image(self, path):
-        """Meshy image-to-3D accepts a base64 data URI in image_url.
-        The /v1/files upload endpoint is no longer available."""
+        """Meshy accepts a base64 data URI in image_url."""
         import base64, mimetypes
         mime = mimetypes.guess_type(path)[0] or "image/png"
         with open(path, "rb") as f:
             b64 = base64.b64encode(f.read()).decode("ascii")
         return f"data:{mime};base64,{b64}"
-    
+
     def get_status(self, task_id):
-        r = requests.get(f"{self.BASE}/openapi/v2/text-to-3d/{task_id}",
-            headers=self.headers())
-        if r.status_code == 404:
-            r = requests.get(f"{self.BASE}/openapi/v1/image-to-3d/{task_id}",
-                headers=self.headers())
+        r = requests.get(f"{self.BASE}/tasks/{task_id}", headers=self.headers())
         r.raise_for_status()
         data = r.json()
+        out = data.get("output") or {}
         return {
             "status": self._normalize_status(data.get("status", "unknown")),
             "progress": data.get("progress", 0),
-            "model_urls": data.get("model_urls", {}),
-            "thumbnail": data.get("thumbnail_url", ""),
+            "model_urls": out.get("model_urls", {}) or {},
+            "thumbnail": out.get("thumbnail_url", ""),
         }
 
     def download(self, task_id, fmt="stl"):

@@ -1,112 +1,100 @@
 ﻿---
 name: meshy-3d-print
-description: Turn a sentence or a photo/drawing into a 3D-printable model with the Meshy AI API, then automatically clean it (largest piece only, holes filled, watertight, flat base, scaled to mm, on the bed) and export a print-ready STL + 3MF. Use when the user wants to 3D print a figurine, character, toy, statue or any organic/sculptural object from a description or an image, or wants to clean up / fix a raw AI mesh (GLB/STL) for printing. Not for flat logos or keychains (use logo-to-keychain).
+description: Make a 3D-printable model with Meshy AI from a text description, one photo, or two to four photos of the same object, then check that it prints, repair it, and hand over an STL or 3MF for Bambu Studio, in one colour or split into filament colours. Also cuts a big model into parts that fit the plate and turns a photo into a bas-relief plaque. Shows the price in credits before anything is spent. Use when the user wants to 3D print a figurine, toy, character, animal, prop or statue, wants an image or photos turned into a 3D model, STL, GLB or 3MF, wants a multi-colour print, or wants a relief plaque from a photo. For a flat logo, name tag or keychain use logo-to-keychain; to slice or send to a Bambu printer continue with bambu-studio-ai.
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep
-argument-hint: [image-path-or-description]
+argument-hint: "[image path or description]"
 ---
 
-# Meshy → print-ready model
+# Meshy models for 3D printing
 
-A sentence or an image goes in; a cleaned, watertight `<name>_ready.stl` and `<name>_ready.3mf` come out, sized in millimetres and standing on the bed.
+Everything goes through `scripts/meshy.py` (Meshy API v2, standard library only). Run it from any folder:
 
+```bash
+python -X utf8 ~/.claude/skills/meshy-3d-print/scripts/meshy.py <command> ...
 ```
-text or image ──► Meshy API ──► download glb/stl/3mf ──► cleanup.py ──► <name>_ready.stl + .3mf
-```
 
-Two scripts in `scripts/` (run from this skill folder, PowerShell or Git Bash; on Mac/Linux use `python3`):
+(On Mac/Linux use `python3`. Below, `meshy.py` means that full command.) Files land in `./3d-assets/`. Checked against Meshy's v2 docs on 29 December 2026 (`https://docs.meshy.ai/api/v2/llms-full.txt`).
 
-| Script | What it does | Needs |
+## Prices first (credits, Meshy API, Dec 2026)
+
+Always tell the user the total before the first paid call, and run the step with `--dry-run` first when unsure: it prints the request and the credits and sends nothing.
+
+| Job | Steps | Credits |
 |---|---|---|
-| `meshy.py` | Sends the job, polls until `SUCCEEDED`, downloads, then runs cleanup | `MESHY_API_KEY` env var, stdlib only |
-| `cleanup.py` | Makes any STL/GLB/OBJ print-ready. Works on its own, no key, no cost | trimesh, numpy, scipy, networkx, lxml |
+| **Print in one colour** | make (20) + check (free) | **20**, or 31 with a repair |
+| **Print in colour** | make (20) + check + retexture (10) + color (10) | **40**, or 51 with a repair |
+| Cheap draft to judge the shape | `make --model meshy-6-lite` | 5 |
+| Finer surface for large prints | add `--detail 2k` | +5 |
+| Cut into parts that fit the plate | split | 10 |
+| Relief plaque from a photo | relief | 20 |
+| Another file format | convert | 1 |
 
-## The API key
+A credit is roughly 2 US cents on the Pro plan. `meshy.py balance` shows what is left. The Meshy API (and the CLI's paid steps) need a Pro plan or above.
 
-Read **only** from the environment variable `MESHY_API_KEY`. Never ask the user to paste the key into chat, never write it into a file, never echo it. If it is missing, `meshy.py` prints how to set it (Hebrew + English) and exits with code 3. Windows, once, in PowerShell:
+## Sign-in: CLI first, API key as the fallback
 
-```powershell
-[Environment]::SetEnvironmentVariable("MESHY_API_KEY", "msy_YOUR_KEY_HERE", "User")
-# then restart the terminal and Claude Code
-```
+`meshy.py setup` checks everything (free) and prints the next step. It uses, in this order:
 
-## Always dry-run first
+1. **`MESHY_API_KEY`** from the environment or from this skill's `.env` (`MESHY_API_KEY=msy_...`). Never ask the user to paste a key into the chat, never print it.
+2. **The official Meshy CLI**, signed in through the browser. The script then sends every request through `meshy api`:
+   ```bash
+   npm install -g meshy-cli@1
+   meshy auth login        # prints a link and a code; the user approves in the browser
+   ```
 
-Every real call costs Meshy credits. Before the first real run in a session, show the user the dry run and get a yes:
+On the **Free plan**, or without a shell, point the user to Meshy's MCP server instead: `claude mcp add --transport http meshy https://mcp.meshy.ai/mcp` (free plan downloads only Meshy 6 Lite models).
 
-```bash
-python -X utf8 scripts/meshy.py image "C:\path with spaces\owl.png" --name owl --dry-run
-python -X utf8 scripts/meshy.py text "a small owl figurine, standing on a round base" --name owl --dry-run
-```
+## The flow: picture → model → check → print file → slicer
 
-The dry run prints the exact request and the estimated credits, sends nothing.
+1. **Picture first.** Use the user's photo, or make one with an image skill (`nano-banano-pro`, `gpt2-image`): one object, whole, 3/4 view, plain light background, soft light, no text. Thin parts (antennas, straps, fingers) break in print, so draw them thick. Show the picture before spending credits. No picture at all: a text prompt works too (up to 800 characters, one object on a simple base, chunky shapes).
+2. **Agree on size, colours and price.** Ask how tall the print is and whether it prints in one colour or several. Quote the total from the table.
+3. **Make the mesh** (no colour yet: a repair removes textures, so colour comes last):
+   ```bash
+   meshy.py make --image ref.png --name dragon --height-mm 80
+   meshy.py make --image front.png --image back.png --name dragon --height-mm 80   # 2-4 photos, front first
+   meshy.py make --prompt "a chunky owl figurine on a round base" --name owl --height-mm 70
+   ```
+   One command: creates the model, downloads GLB/STL/3MF and the thumbnail, runs the **free print check** at that height, and writes a cleaned `<name>_ready.stl` + `<name>_ready.3mf` scaled to millimetres (local, free). Look at the thumbnail next to the picture. Wrong shape? Fix the picture, not the model.
+4. **If the check says ERROR**, repair (10 + 1 credits). It prints the exact command:
+   `meshy.py repair --task ID --name dragon --height-mm 80`. Use the `-repaired` files and the repaired task ID from then on.
+5. **One colour:** hand over `<name>_ready.3mf`. **Colour:**
+   ```bash
+   meshy.py retexture --task ID --prompt "red dragon, gold belly"     # or --image ref.png (10)
+   meshy.py color --task NEW_ID --max-colors 4                        # .3mf with the colours split (10)
+   ```
+   `--max-colors` = filaments loaded in the AMS. `color` refuses a model with no colours and says what to do.
+6. **Slicer.** Open the `.3mf` in Bambu Studio, or slice and check time and grams with `bambu-studio-ai` (`scripts/slice.py`). Never start a print without the user's go.
 
-Credit guide (docs.meshy.ai/en/api/pricing, Nov 2026, may change):
+**Too big for the plate:** `meshy.py split --task ID --plate --connectors` (add `--mode by_parts --prompt "head, body, base"` to name the parts).
+**A photo as a plaque:** `meshy.py relief --image photo.png --size-mm 100` (add `--variant high` for deeper carving).
+**Any STL/GLB from elsewhere** (free, no key): `python -X utf8 scripts/cleanup.py model.glb --height 70` keeps the main body, fills holes, scales to mm, flattens the base. Exit code 2 means it is still not watertight: say so, don't call it print-ready.
 
-| Job | `latest` / `meshy-6` | `meshy-6-lite` |
-|---|---|---|
-| image → 3D, mesh only (`--no-texture`) | 20 | 5 |
-| image → 3D, textured (default) | 30 | 15 |
-| text → 3D preview (mesh) | 20 | 5 |
-| text refine (texture, `--refine`) | +10 | +10 |
+## Models (ai_model)
 
-For a single-colour print the texture is not used, so `--no-texture` (image) or no `--refine` (text) saves credits.
+| Use | `--model` |
+|---|---|
+| Prints (default, Meshy's own recommendation: forms small parts better) | `meshy-7.5` (= `latest`) |
+| The previous print model, if 7.5 gives odd small parts | `meshy-7.1` |
+| Cheap drafts | `meshy-6-lite` |
+| Light mesh for a game or website, not for printing | `meshy-smart-topology-latest --polycount 15000 --texture meshy-n1` |
 
-## Real runs
+Colour prints use texture `meshy-7` (it separates colours well for Multi-Color Print). Several photos take `meshy-7.5`, `meshy-7.1` or `meshy-6-lite`; the script stops before sending anything else. `meshy-6` retires on 28 January 2027: don't use it.
 
-```bash
-# image -> 3D -> cleaned, 70 mm tall (default)
-python -X utf8 scripts/meshy.py image owl.png --name owl --out ./3d-assets
+## Rules
 
-# text -> 3D, 120 mm tall, cheapest model
-python -X utf8 scripts/meshy.py text "a chunky spartan helmet on a plinth" --name helmet --height 120 --model meshy-6-lite
-
-# resume / re-download a task (e.g. after closing the terminal)
-python -X utf8 scripts/meshy.py status <task_id>
-python -X utf8 scripts/meshy.py download <task_id> --name owl
-```
-
-Options: `--height` mm (default 70), `--orient upright|auto|none`, `--formats glb,stl,3mf`, `--polycount 30000`, `--no-cleanup`, `--out`.
-
-## Cleanup on its own (free, no key)
-
-```bash
-python -X utf8 scripts/cleanup.py "D:\models\spartan.glb" --height 70
-python -X utf8 scripts/cleanup.py model.stl --orient auto --json
-```
-
-What it does, in order:
-1. Loads the mesh and drops texture seams (they split one surface into hundreds of "pieces").
-2. **GLB/glTF is metres and Y-up** → converts to mm and Z-up. Other formats: guessed (`--unit` to force).
-3. Keeps the **largest connected piece** and reports how many fragments it removed (raw Meshy output: 26 fragments).
-4. Repairs: normals, hole filling. If that still is not watertight, falls back to a voxel remesh (always watertight, slightly softer detail) and says so.
-5. Orients (upright as modelled by default), scales to `--height`, slices `--base-cut` 0.4 mm off the bottom for a flat footprint, centres it on z=0.
-6. Writes `<name>_ready.stl` and `<name>_ready.3mf` and prints: watertight yes/no, fragments removed, size in mm, volume, rough PLA grams.
-
-Exit code 2 means the result is still not watertight. Tell the user, do not hand it over as print-ready.
-
-## Workflow when asked "make me a 3D print of X"
-
-1. Get a reference: the user's image, or a sentence. For text-to-3D, describe one object on a simple base, chunky shapes, no thin loose parts.
-2. Dry run, show the cost, wait for a yes.
-3. Run. When it finishes, read the cleanup report back in plain words.
-4. Hand over `<name>_ready.3mf`. If the `bambu-studio-ai` skill is installed, offer `analyze.py` on the `_ready.stl` for a supports/walls check, then open it in Bambu Studio.
+- A create costs credits every time. If a run is interrupted, use `meshy.py get --task ID --name NAME` (free), never `make` again. A 429 "busy" means nothing was charged; the script waits and resends by itself.
+- `4k` detail is not offered: Meshy says it fails print checks more often and is too large for slicers.
+- One retry after a bad result, then show the user and ask. Meshy-side failures (`timeout`, `service_unavailable`, `server_error`) are worth one retry; `invalid_input` means fix the input.
+- Meshy is for organic shapes: figures, animals, food, props. For flat logos, tags and exact mechanical parts use `logo-to-keychain` or CAD.
+- Meshy's download links expire after 3 days, so keep the files.
+- Old commands from the first pack version still work: `meshy.py image PATH`, `text "PROMPT"`, `status ID`, `download ID`.
+- API v1 and the Text to 3D `mode: preview/refine` stop on 15 March 2027. This script only uses `/openapi/v2/` routes.
 
 ## Errors
 
 | HTTP | Meaning | What to do |
 |---|---|---|
-| 400 | bad request | check the image (PNG/JPG/WebP, ≤ 20 MB) or prompt (≤ 800 chars) |
-| 401 | bad key | the env var is wrong or revoked |
-| 402 | no credits | top up at meshy.ai |
-| 404 | task not found | wrong id, or pass `--kind image` / `--kind text` |
-| 429 | rate limited | the script waits 30 s and retries |
-
-## API reference (what meshy.py calls)
-
-| Action | Method | Endpoint |
-|---|---|---|
-| Image → 3D | POST | `https://api.meshy.ai/openapi/v1/image-to-3d` (`image_url` = base64 data URI) |
-| Text → 3D preview / refine | POST | `https://api.meshy.ai/openapi/v2/text-to-3d` (`mode: preview` then `mode: refine` + `preview_task_id`) |
-| Task status | GET | same path + `/{task_id}` → `status`, `progress`, `model_urls` |
-
-Statuses: `PENDING`, `IN_PROGRESS`, `SUCCEEDED`, `FAILED`, `CANCELED`. `model_urls` keys: `glb`, `stl`, `obj`, `fbx`, `usdz`, `3mf` (only when requested). Remesh (`/v1/remesh`, 5 credits) and retexture (`/v1/retexture`, 10 credits) exist too but are not needed for printing: cleanup.py does the print prep locally for free.
+| 400 | bad request | image PNG/JPG/WebP, prompt up to 800 characters; read the `[param]` in the message |
+| 401 | key or sign-in refused | `meshy.py setup` |
+| 402 | no credits, or Free plan | top up, or use the MCP server route |
+| 429 | busy | the script waits by itself |

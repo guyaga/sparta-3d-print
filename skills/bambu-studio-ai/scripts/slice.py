@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Bambu Lab Slicer — CLI slicing via OrcaSlicer with auto profile merging.
+Bambu Lab Slicer — CLI slicing via OrcaSlicer or Bambu Studio (same CLI flags) with auto profile merging.
 
 Resolves Bambu Studio profile inheritance chains, fixes known compatibility
 issues, and produces print-ready 3MF files with embedded G-code.
@@ -20,16 +20,18 @@ import os, sys, json, subprocess, argparse, shutil, tempfile, glob, re
 # ─── Paths ───
 from common import (
     SKILL_DIR as _skill_dir, load_config,
-    find_orcaslicer, find_bambu_studio_profiles,
+    find_orcaslicer, find_bambu_studio, find_bambu_studio_profiles,
 )
 _cfg = load_config(include_secrets=True)
 
 
 def find_slicer():
-    p = find_orcaslicer()
+    """OrcaSlicer first (most reliable CLI), then Bambu Studio's own CLI (same flags)."""
+    p = find_orcaslicer() or find_bambu_studio()
     if p:
         return p
-    print("❌ OrcaSlicer not found. Install from https://github.com/SoftFever/OrcaSlicer")
+    print("❌ No slicer found. Install Bambu Studio (bambulab.com/download) or OrcaSlicer,")
+    print("   or set BAMBU_STUDIO / ORCASLICER to the full path of the program.")
     sys.exit(1)
 
 def find_profiles_dir():

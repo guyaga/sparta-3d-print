@@ -1,9 +1,14 @@
 # AI 3D Generation API Reference
 
 ## Meshy (docs.meshy.ai)
-- Text-to-3D: `POST /openapi/v2/text-to-3d`
-- Image-to-3D: `POST /openapi/v1/image-to-3d`
-- Auth: `Bearer {api_key}`
+- API v2 only (v1 and Text to 3D preview/refine stop on 15 March 2027). Base `https://api.meshy.ai/openapi/v2`
+- Text-to-3D: `POST /text-to-3d` (one call, `should_texture: false` for a print mesh)
+- Image-to-3D: `POST /image-to-3d`; 2-4 photos: `POST /multi-image-to-3d`
+- Read every task: `GET /tasks/{id}` → `status`, `output.model_urls`
+- Print: `POST /print/analyze` (free), `/print/repair` (10), `/print/multi-color` (10), `/print/split` (10)
+- Models: `meshy-7.5` (= `latest`) for prints, `meshy-7` texture for colour prints, `meshy-6-lite` drafts
+- Auth: `Bearer {api_key}` (`MESHY_API_KEY`), or the official CLI (`npm i -g meshy-cli@1`, `meshy auth login`)
+- Full print flow: the `meshy-3d-print` skill in this pack
 - Formats: STL, 3MF, OBJ, FBX, GLB, USDZ, BLEND
 - Pricing: Free tier → $20/mo Pro
 

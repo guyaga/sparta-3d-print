@@ -3,7 +3,7 @@
 cleanup.py - turn a raw AI mesh (Meshy GLB/STL/OBJ/3MF) into a print-ready part.
 
     python -X utf8 cleanup.py model.glb                 # -> model_ready.stl + model_ready.3mf, 70 mm tall
-    python -X utf8 cleanup.py model.glb --height 120 --out "D:\\prints"
+    python -X utf8 cleanup.py model.glb --height 120 --out ./prints
     python -X utf8 cleanup.py model.stl --orient auto --json
 
 Steps (all automatic):

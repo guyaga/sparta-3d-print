@@ -134,14 +134,17 @@ def main():
     else:
         print("  ⚠️ Not found (needed for multi-color)")
 
-    print("\nOrcaSlicer (for slicing):")
-    orca_path = find_orcaslicer()
+    print("\nSlicer (for slice.py; Bambu Studio's own CLI or OrcaSlicer):")
+    from common import find_bambu_studio
+    orca_path, bs_path = find_orcaslicer(), find_bambu_studio()
+    if bs_path:
+        print(f"  ✅ Bambu Studio: {bs_path}")
     if orca_path:
-        print(f"  ✅ OrcaSlicer found")
-        print(f"     Path: {orca_path}")
-    else:
-        print("  ⚠️ OrcaSlicer not installed (needed for slice.py)")
-        print("     Install from: https://github.com/SoftFever/OrcaSlicer")
+        print(f"  ✅ OrcaSlicer: {orca_path}")
+    if not (bs_path or orca_path):
+        print("  ⚠️ No slicer found (needed for slice.py)")
+        print("     Install Bambu Studio from https://bambulab.com/download/studio")
+        print("     or set BAMBU_STUDIO to the full path of bambu-studio.exe")
 
     print("\nSystem tools:")
     import shutil

@@ -6,7 +6,7 @@ slice.py, monitor.py, and bambu.py.
 
 __version__ = "1.0.2"
 
-import os, sys
+import os, shutil, sys
 import glob as _glob
 
 # --- console encoding: Windows cp1252 cannot encode the emoji these
@@ -113,6 +113,7 @@ if _SYSTEM == "Darwin":
         "/Applications/OrcaSlicer.app/Contents/MacOS/OrcaSlicer",
         os.path.expanduser("~/Applications/OrcaSlicer.app/Contents/MacOS/OrcaSlicer"),
     ]
+    BAMBU_STUDIO_PATHS = ["/Applications/BambuStudio.app/Contents/MacOS/BambuStudio"]
     BAMBU_STUDIO_PROFILE_PATHS = [
         "/Applications/BambuStudio.app/Contents/Resources/profiles/BBL",
         os.path.expanduser("~/Library/Application Support/BambuStudio/system/BBL"),
@@ -127,6 +128,7 @@ elif _SYSTEM == "Linux":
         "OrcaSlicer",
         os.path.expanduser("~/OrcaSlicer/OrcaSlicer"),
     ]
+    BAMBU_STUDIO_PATHS = ["bambu-studio", "/usr/bin/bambu-studio"]
     BAMBU_STUDIO_PROFILE_PATHS = [
         os.path.expanduser("~/.config/BambuStudio/system/BBL"),
     ]
@@ -144,6 +146,7 @@ else:  # Windows
     ORCASLICER_PATHS = [
         os.path.join(_pf, "OrcaSlicer", "orca-slicer.exe"),
     ]
+    BAMBU_STUDIO_PATHS = [os.path.join(_pf, "Bambu Studio", "bambu-studio.exe")]
     BAMBU_STUDIO_PROFILE_PATHS = [
         os.path.join(os.environ.get("APPDATA", ""), "BambuStudio", "system", "BBL"),
     ]
@@ -168,8 +171,16 @@ def find_blender():
 
 def find_orcaslicer():
     """Find OrcaSlicer executable. Returns path or None."""
-    for p in ORCASLICER_PATHS:
-        if os.path.exists(p):
+    for p in [os.environ.get("ORCASLICER", "")] + ORCASLICER_PATHS:
+        if p and os.path.exists(p):
+            return p
+    return None
+
+
+def find_bambu_studio():
+    """Find the Bambu Studio executable ($BAMBU_STUDIO first). Returns path or None."""
+    for p in [os.environ.get("BAMBU_STUDIO", "")] + BAMBU_STUDIO_PATHS:
+        if p and (os.path.exists(p) or (os.sep not in p and shutil.which(p))):
             return p
     return None
 

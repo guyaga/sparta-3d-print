@@ -3,6 +3,7 @@
 > **In the Sparta 3D Print pack** (Sparta by Guyaga · [guyaga.club](https://guyaga.club)). Original skill by **Yixuan He** · [github.com/heyixuan2/bambu-studio-ai](https://github.com/heyixuan2/bambu-studio-ai) · MIT (see `LICENSE`). Changes in this copy:
 > - `scripts/analyze.py`: downward faces lying on the build plate (within 0.2 mm of the mesh's lowest point) no longer count as overhangs, so flat-bottomed models are not falsely flagged "supports needed". Test: `tests/test_bed_contact_overhang.py`.
 > - Windows: UTF-8 console output (`common.py`, `parametric.py`), Blender discovery in more install locations, implicit-TLS FTP upload on port 990 (`bambu.py`), Pillow-based preview grid/GIF (`preview.py`).
+> - Meshy backend in `generate.py` moved to API v2 (Dec 2026); `slice.py` falls back to Bambu Studio's own CLI when OrcaSlicer is not installed.
 > - Run scripts as `python -X utf8 scripts/<name>.py` on Windows (not with `-I`, the scripts import `common.py` from their folder). Printer control is most polished on macOS.
 
 **The most complete open-source AI agent skill for Bambu Lab 3D printers.**
