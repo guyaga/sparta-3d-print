@@ -82,7 +82,7 @@ Printers are hot, moving machines. Keep `print_mode: manual` in the bambu-studio
 ## What changed (December 2026)
 
 - **meshy-3d-print** moved to Meshy API v2 (v1 stops on 15 March 2027): Meshy 7.5 for prints, 2-4 photo input, a free printability check after every model, repair, multi-colour split, plate split, relief. Signs in with the Meshy CLI or an API key. Prices are shown first, and old commands (`image`, `text`, `status`, `download`) still work.
-- **bambu-studio-ai**: its Meshy generator moved to API v2; CLI slicing now also works with Bambu Studio's own command line when OrcaSlicer is not installed.
+- **bambu-studio-ai**: its Meshy generator moved to API v2; CLI slicing now uses Bambu Studio's own command line (OrcaSlicer as fallback) and reports print time and grams.
 - **logo-to-keychain**: examples replaced, docs cleaned up.
 
 ## Credits

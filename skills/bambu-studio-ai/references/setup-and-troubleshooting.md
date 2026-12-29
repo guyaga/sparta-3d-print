@@ -89,7 +89,7 @@ pip3 install bambulabs-api bambu-lab-cloud-api requests trimesh numpy Pillow ddg
 |---|---|
 | Single-color pipeline | ✅ Stable |
 | Multi-color (colorize) | ⚠️ Colorize pipeline stable; BS vertex-color OBJ import occasionally fails to detect colors — use File → New Project → Import, NOT "Import to plate" |
-| CLI slicing | ✅ OrcaSlicer, or Bambu Studio 2.x CLI as fallback (BS CLI crashed in v2.5.0; works in current 2.x) |
+| CLI slicing | ✅ Bambu Studio CLI first (tested 2.0 on Windows, Dec 2026), OrcaSlicer as fallback. The original author saw a Bambu Studio CLI crash in v2.5.0; if that happens set ORCASLICER. |
 | End-to-end auto-print | ✅ Works with Developer Mode ON (X.509 signed MQTT + FTP upload) |
 | Parametric modeling | ✅ manifold3d — geometric/functional parts only, no organic forms. Single-color STL output. |
 

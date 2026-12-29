@@ -26,8 +26,8 @@ _cfg = load_config(include_secrets=True)
 
 
 def find_slicer():
-    """OrcaSlicer first (most reliable CLI), then Bambu Studio's own CLI (same flags)."""
-    p = find_orcaslicer() or find_bambu_studio()
+    """Bambu Studio's own CLI first (current 2.x works; tested Dec 2026), then OrcaSlicer (same flags)."""
+    p = find_bambu_studio() or find_orcaslicer()
     if p:
         return p
     print("❌ No slicer found. Install Bambu Studio (bambulab.com/download) or OrcaSlicer,")
@@ -408,11 +408,13 @@ def slice_model(stl_path, output_path=None, printer_model="H2D", nozzle="0.4",
             output_path = os.path.join(os.path.dirname(stl_path) or ".", f"{base}_sliced.3mf")
 
         # Build command
+        output_path = os.path.abspath(output_path)
         cmd = [slicer,
+               "--outputdir", tmpdir,
                "--load-settings", f"{machine_path};{process_path}",
                "--load-filaments", fil_list,
                "--slice", "0",
-               "--export-3mf", output_path]
+               "--export-3mf", "sliced.3mf"]   # written inside --outputdir, moved below
 
         if orient:
             cmd.extend(["--orient", "1"])
@@ -434,6 +436,9 @@ def slice_model(stl_path, output_path=None, printer_model="H2D", nozzle="0.4",
 
         errors = [l for l in stderr_lines if "error" in l.lower() and "calc_exclude" not in l]
 
+        _tmp_out = os.path.join(tmpdir, "sliced.3mf")
+        if os.path.exists(_tmp_out) and os.path.getsize(_tmp_out) > 0:
+            shutil.move(_tmp_out, output_path)
         if os.path.exists(output_path) and os.path.getsize(output_path) > 0:
             size = os.path.getsize(output_path)
             size_str = f"{size/1024/1024:.1f}MB" if size > 1024*1024 else f"{size/1024:.0f}KB"
@@ -453,6 +458,18 @@ def slice_model(stl_path, output_path=None, printer_model="H2D", nozzle="0.4",
                 with zipfile.ZipFile(output_path) as z:
                     has_gcode = any("gcode" in n.lower() for n in z.namelist())
                     print(f"   🔧 G-code: {'✅' if has_gcode else '❌ missing'}")
+            except Exception:
+                pass
+
+            # Time and filament from the sliced 3MF (Metadata/slice_info.config)
+            try:
+                import zipfile
+                with zipfile.ZipFile(output_path) as z:
+                    info = z.read("Metadata/slice_info.config").decode("utf-8", "replace")
+                secs = sum(float(x) for x in re.findall(r'key="prediction" value="([0-9.]+)"', info))
+                grams = sum(float(x) for x in re.findall(r'key="weight" value="([0-9.]+)"', info))
+                if secs or grams:
+                    print(f"   ⏱️ Print time: {secs / 3600:.2f} h   🧵 Filament: {grams:.1f} g")
             except Exception:
                 pass
 

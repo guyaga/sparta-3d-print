@@ -280,7 +280,9 @@ def verdict(t):
     ip = p.get("intended_print") or {}
     print(f"\nPrint check: {str(p.get('status')).upper()}  (errors {p.get('error_count')}, warnings {p.get('warning_count')})")
     print(f"  watertight {m.get('is_watertight')}, holes {m.get('holes')}, non-manifold edges {m.get('non_manifold_edges')}, "
-          f"thin walls {tw.get('status')} ({tw.get('thin_area_ratio')}) at {ip.get('height_mm') or ip.get('longest_side_mm')} mm")
+          f"degenerate faces {m.get('degenerate_faces')}, thin walls {tw.get('status')} at {ip.get('height_mm') or ip.get('longest_side_mm')} mm")
+    if p.get("status") == "warning":
+        print("  A warning alone is fine to print; check the preview in the slicer.")
     return p.get("status")
 
 
@@ -301,7 +303,9 @@ def setup():
     if cli:
         line(signed, "Meshy CLI signed in", "meshy auth login   (opens the browser, approve the code)")
     line(bool(api_key()), "MESHY_API_KEY set (fallback for the CLI)",
-         "optional if the CLI is signed in; otherwise see `meshy.py balance` for how to set it")
+         "not needed if the CLI is signed in. Otherwise create a key at meshy.ai/developers/keys and run (Windows) "
+         '[Environment]::SetEnvironmentVariable("MESHY_API_KEY","msy_YOUR_KEY","User") or (Mac) add '
+         "export MESHY_API_KEY=msy_YOUR_KEY to ~/.zshrc, then restart the terminal")
     if api_key() or signed:
         b, _ = call("GET", "/balance")
         line(True, f"Meshy answers: {b.get('balance')} credits left (via {'API key' if route() == 'key' else 'Meshy CLI'})")

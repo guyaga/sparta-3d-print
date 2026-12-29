@@ -128,7 +128,7 @@ Pre-check: If `config.json` does not exist → run First-Time Setup before any o
 7. **Wait for confirmation** → Do not proceed until user says ready
 8. **Print** → Only after confirmation
 
-> **Note:** `slice.py` (CLI slicing) is **optional**: use it when the user wants print time and grams without opening anything, or asks for CLI slicing. It uses OrcaSlicer if installed, else Bambu Studio's own command line (same flags; tested on Windows with Bambu Studio 2.x, Dec 2026). Always pass `--no-detect --printer <model>` unless the printer is configured. The default is still that the user slices in Bambu Studio, where they can adjust supports and infill visually.
+> **Note:** `slice.py` (CLI slicing) is **optional**: use it when the user wants print time and grams without opening anything, or asks for CLI slicing. It uses Bambu Studio's own command line (tested on Windows with Bambu Studio 2.0, Dec 2026), else OrcaSlicer (same flags), and prints the print time and grams. Always pass `--no-detect --printer <model>` unless the printer is configured. The default is still that the user slices in Bambu Studio, where they can adjust supports and infill visually.
 
 ### Pipeline Checklist (verify before claiming done)
 ```
