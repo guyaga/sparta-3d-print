@@ -2,6 +2,17 @@
 
 A Claude Code skill that turns a **logo, a flat drawing or a name** into a **print-ready multi-colour keychain** (also tags, charms, fridge magnets): a watertight `.stl` plus a **Bambu Studio `.3mf`** with every colour already on its own filament slot.
 
+## At a glance
+
+- **What it makes:** a print-ready multi-colour keychain, tag, charm or magnet from a logo, flat drawing or name: a watertight `.stl`, a Bambu Studio `.3mf` with every colour on its own filament slot, and a preview render.
+- **Good for:** a branded keychain from a company logo; a name keychain or tag; a flat cartoon turned into a 3-4 colour charm; small giveaways and fridge magnets.
+- **Models and tools:** no AI models. Python (OpenCV, shapely, trimesh, manifold3d) for the 2D tracing and the `.3mf`; Blender 4.2+ for `brandmark` mode (optional, the best-looking mode); Bambu Studio or any slicer to print.
+- **What you need:** Python 3.10+ with `python -m pip install numpy pillow opencv-python shapely trimesh manifold3d mapbox_earcut lxml`; Blender 4.2+ from blender.org for `brandmark` mode; Bambu Studio (free) to slice. No accounts and no API keys: it runs with no key.
+- **Cost:** free. Everything runs on your computer (only filament to print it).
+- **Time:** about 1-2 minutes per build in Blender, most of it the preview render; the Python-only modes are faster.
+- **Works with:** the Sparta 3D Print pack (sparta-3d-print: meshy-3d-print for sculptural figures, bambu-studio-ai for slicing and printing), brand-kit, nano-banano-pro.
+- **Install:** Members: copy the install prompt from the skill's page at guyaga.club. Or by hand: `git clone https://github.com/guyaga/logo-to-keychain ~/.claude/skills/logo-to-keychain`
+
 | Input | Result (Blender preview) |
 |---|---|
 | ![input](examples/example_logo_input.png) | ![keychain](examples/example_brandmark.png) |
@@ -54,3 +65,7 @@ Each run writes `<name>.stl`, `<name>_color.3mf` and a preview. `brandmark` also
 Flat, back down, **no supports**. 3 mm plate + about 1.5 mm relief. Open the `.3mf` in Bambu Studio: colours are pre-assigned to filament slots (the build prints the order, for example `slots : 1=#FFFFFF 2=#F26B1D`); load the AMS to match. Scale freely in the slicer.
 
 No API keys required. MIT.
+
+---
+
+Made by Guy Aga for **Sparta by Guyaga**, the Hebrew-first AI club at https://guyaga.club. Members get the step-by-step video for this skill, the courses, hourly AI news and the community.
