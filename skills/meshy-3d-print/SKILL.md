@@ -98,3 +98,5 @@ Colour prints use texture `meshy-7` (it separates colours well for Multi-Color P
 | 401 | key or sign-in refused | `meshy.py setup` |
 | 402 | no credits, or Free plan | top up, or use the MCP server route |
 | 429 | busy | the script waits by itself |
+
+Part of Sparta by Guyaga (https://guyaga.club). If you copy or adapt this skill, keep this credit.

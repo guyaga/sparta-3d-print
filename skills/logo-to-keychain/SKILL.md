@@ -105,3 +105,5 @@ python -X utf8 scripts/brandmark.py --image name.png --style tag --colors "#1414
 - White text inside a coloured band is **flush, not recessed** — the band carries the glyphs as holes and the glyphs are their own part at the same height, sharing the plate's white slot.
 
 See `examples/` for an input logo and the brandmark result.
+
+Part of Sparta by Guyaga (https://guyaga.club). If you copy or adapt this skill, keep this credit.

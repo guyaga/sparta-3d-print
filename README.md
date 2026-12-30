@@ -14,6 +14,17 @@ logo / name      ─► logo-to-keychain ─────────────
 any STL/3MF      ─► bambu-studio-ai (analyze, slice, send) ─────────────────────────────────────────┘
 ```
 
+## At a glance
+
+- **What it makes:** files ready for the slicer: a 3D model from a photo or a sentence (STL/3MF, one colour or split into filament colours), a multi-colour keychain or tag from a logo or name, and a print-time and grams report for any model.
+- **Good for:** a figurine or product model from one to four photos; a branded keychain or name tag; checking whether an STL is printable and how long it takes; sending a print to a Bambu Lab printer.
+- **Models and tools:** Meshy 7.5 through Meshy API v2 (with its free printability check, repair and Multi-Color Print) for `meshy-3d-print`; Python and Blender 4.2+ (optional, for `brandmark` keychains) for `logo-to-keychain`; Bambu Studio CLI (OrcaSlicer as the fallback) for `bambu-studio-ai`. Optional: a Bambu Lab printer on your network.
+- **What you need:** Python 3.10+ (`python -m pip install -r requirements.txt`), Bambu Studio (free). For models from photos or text: a Meshy Pro plan or above, signed in with the Meshy CLI, `npm install -g meshy-cli@1` then `meshy auth login`, or a `MESHY_API_KEY` as the fallback. Keychains, analysis and slicing run with no key.
+- **Cost:** keychains, analysis and slicing are free. Meshy models are paid in Meshy credits from your plan: 20 credits for a one-colour print, 40 for a colour print, 5 for a draft. Shown before anything is paid.
+- **Time:** a keychain builds in about 1-2 minutes; a Meshy model takes a few minutes (estimate).
+- **Works with:** nano-banano-pro or gpt2-image (a picture to turn into a model), brand-kit (logos for keychains).
+- **Install:** Members: copy the install prompt from the skill's page at guyaga.club. Or by hand: `git clone https://github.com/guyaga/sparta-3d-print`, then copy each folder under `skills/` into `~/.claude/skills/`
+
 ## What you need
 
 | | Needed for | Cost |
@@ -90,3 +101,7 @@ Printers are hot, moving machines. Keep `print_mode: manual` in the bambu-studio
 - **`bambu-studio-ai`** by **Yixuan He** ([github.com/heyixuan2/bambu-studio-ai](https://github.com/heyixuan2/bambu-studio-ai)), MIT licence, see `skills/bambu-studio-ai/LICENSE`. Packaged here with fixes.
 - **`logo-to-keychain`** and **`meshy-3d-print`** by Guy Aga ([guyaga.club](https://guyaga.club)).
 - Bambu Lab, Bambu Studio and AMS are trademarks of Bambu Lab. Meshy is a trademark of its owner. This is an unofficial community toolkit, not affiliated with or endorsed by either.
+
+---
+
+Made by Guy Aga for **Sparta by Guyaga**, the Hebrew-first AI club at https://guyaga.club. Members get the step-by-step video for this skill, the courses, hourly AI news and the community.
